@@ -34,6 +34,78 @@
       color: #555;
     }
 
+    .avatar {
+      position: relative;
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      aspect-ratio: 1 / 1;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      color: #fff;
+      font-weight: 700;
+      letter-spacing: 0;
+      line-height: 1;
+      background-clip: padding-box;
+      isolation: isolate;
+    }
+
+    .avatar-small {
+      width: 2.25rem;
+      height: 2.25rem;
+      font-size: 0.84rem;
+    }
+
+    .avatar-medium {
+      width: 3rem;
+      height: 3rem;
+      font-size: 1rem;
+    }
+
+    .avatar-large {
+      width: 5rem;
+      height: 5rem;
+      font-size: 1.55rem;
+    }
+
+    .avatar img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      min-width: 100%;
+      min-height: 100%;
+      max-width: none;
+      display: block;
+      border-radius: inherit;
+      object-fit: cover;
+      object-position: center;
+      z-index: 1;
+    }
+
+    .avatar-initials {
+      position: relative;
+      z-index: 0;
+    }
+
+    .contact-name-cell,
+    .contact-detail-header,
+    .avatar-upload-preview {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .contact-detail-header {
+      margin-bottom: 1rem;
+    }
+
+    .avatar-upload-preview {
+      margin: 0.2rem 0 0.9rem;
+    }
+
     .field-error {
       margin: 0.25rem 0 0;
       color: #a32626;

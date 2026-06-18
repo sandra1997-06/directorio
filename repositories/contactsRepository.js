@@ -33,6 +33,7 @@ function normalizeContact(contact) {
     phone: clean(contact.phone),
     email: clean(contact.email),
     name: clean(contact.name),
+    avatar_filename: clean(contact.avatar_filename),
   };
 
   normalized.name = buildDisplayName(normalized) || normalized.name;
@@ -93,9 +94,10 @@ function createContactsRepository(db) {
           razon_social,
           name,
           phone,
-          email
+          email,
+          avatar_filename
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         normalized.tipo,
         normalized.identificacion,
@@ -104,7 +106,8 @@ function createContactsRepository(db) {
         normalized.razon_social,
         normalized.name,
         normalized.phone,
-        normalized.email
+        normalized.email,
+        normalized.avatar_filename
       );
 
       fuseIndex = null;
@@ -131,7 +134,8 @@ function createContactsRepository(db) {
           razon_social = ?,
           name = ?,
           phone = ?,
-          email = ?
+          email = ?,
+          avatar_filename = ?
         WHERE id = ?
       `).run(
         normalized.tipo,
@@ -142,6 +146,7 @@ function createContactsRepository(db) {
         normalized.name,
         normalized.phone,
         normalized.email,
+        normalized.avatar_filename,
         id
       );
 

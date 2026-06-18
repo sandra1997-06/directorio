@@ -1,4 +1,5 @@
 const { validarCedula, validarRuc } = require('../validacion');
+const { deleteAvatarFile } = require('../avatarUpload');
 
 const TIPOS_CONTACTO = new Set(['persona', 'empresa']);
 
@@ -9,6 +10,18 @@ function clean(value) {
 
 function hasErrors(errors) {
   return Object.keys(errors).length > 0;
+}
+
+function addAvatarUploadError(req, errors) {
+  if (req.avatarUploadError) {
+    errors.avatar = req.avatarUploadError;
+  }
+}
+
+function cleanupUploadedAvatar(req, uploadsDir) {
+  if (req.file && req.file.filename) {
+    deleteAvatarFile(uploadsDir, req.file.filename);
+  }
 }
 
 function contactFromBody(body) {
@@ -92,7 +105,7 @@ function renderNotFound(res) {
   });
 }
 
-function createContactsController({ contactsRepository }) {
+function createContactsController({ contactsRepository, uploadsDir }) {
   return {
     index(req, res) {
       const contacts = contactsRepository.listContacts();
@@ -118,8 +131,10 @@ function createContactsController({ contactsRepository }) {
     create(req, res) {
       const contact = contactFromBody(req.body);
       const errors = validateContact(contact, contactsRepository);
+      addAvatarUploadError(req, errors);
 
       if (hasErrors(errors)) {
+        cleanupUploadedAvatar(req, uploadsDir);
         return res.status(422).render('contacts/new', {
           title: 'Anadir contacto',
           contact,
@@ -127,7 +142,10 @@ function createContactsController({ contactsRepository }) {
         });
       }
 
-      contactsRepository.createContact(contact);
+      contactsRepository.createContact({
+        ...contact,
+        avatar_filename: req.file ? req.file.filename : null,
+      });
       return res.redirect('/');
     },
 
@@ -162,9 +180,14 @@ function createContactsController({ contactsRepository }) {
         ...existingContact,
         ...contactFromBody(req.body),
       };
+      contact.avatar_filename = req.file ? req.file.filename : existingContact.avatar_filename;
+
       const errors = validateContact(contact, contactsRepository, existingContact.id);
+      addAvatarUploadError(req, errors);
 
       if (hasErrors(errors)) {
+        cleanupUploadedAvatar(req, uploadsDir);
+        contact.avatar_filename = existingContact.avatar_filename;
         return res.status(422).render('contacts/edit', {
           title: 'Editar contacto',
           contact,
@@ -173,6 +196,9 @@ function createContactsController({ contactsRepository }) {
       }
 
       contactsRepository.updateContact(req.params.id, contact);
+      if (req.file && existingContact.avatar_filename) {
+        deleteAvatarFile(uploadsDir, existingContact.avatar_filename);
+      }
       return res.redirect(`/contacts/${req.params.id}`);
     },
   };

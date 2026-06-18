@@ -1,6 +1,7 @@
 node_modules/
 .npm-cache/
 contacts.db
+uploads/avatars/*
 *.db
 *.db-shm
 *.db-wal

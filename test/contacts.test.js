@@ -3,22 +3,52 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
+const sharp = require('sharp');
 const request = require('supertest');
 
 const { createApp } = require('../app');
+const { AVATAR_SIZE, MAX_AVATAR_SIZE } = require('../avatarUpload');
+
+sharp.cache(false);
 
 function createTestApp() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'directorio-test-'));
   const dbPath = path.join(dir, 'contacts.db');
-  const app = createApp({ dbPath });
+  const uploadsDir = path.join(dir, 'uploads', 'avatars');
+  const app = createApp({ dbPath, uploadsDir });
 
   return {
     app,
+    uploadsDir,
     close() {
       app.locals.db.close();
-      fs.rmSync(dir, { recursive: true, force: true });
+      fs.rmSync(dir, {
+        recursive: true,
+        force: true,
+        maxRetries: 5,
+        retryDelay: 100,
+      });
     },
   };
+}
+
+function postMultipartContact(app, url, contact) {
+  const req = request(app).post(url);
+  for (const [key, value] of Object.entries(contact)) {
+    req.field(key, value);
+  }
+  return req;
+}
+
+async function pngBytes(width = 96, height = 160) {
+  return sharp({
+    create: {
+      width,
+      height,
+      channels: 3,
+      background: '#3b82f6',
+    },
+  }).png().toBuffer();
 }
 
 function persona(overrides = {}) {
@@ -77,6 +107,112 @@ test('POST /contacts creates a person and redirects to the index', async () => {
     assert.match(indexResponse.text, /Ada Lovelace/);
     assert.match(indexResponse.text, /1712345675/);
     assert.match(indexResponse.text, /ada@example.com/);
+  } finally {
+    close();
+  }
+});
+
+test('contacts render deterministic initial avatars without photos', async () => {
+  const { app, close } = createTestApp();
+
+  try {
+    await request(app)
+      .post('/contacts')
+      .type('form')
+      .send(persona());
+
+    const firstResponse = await request(app).get('/');
+    const secondResponse = await request(app).get('/');
+    const detailResponse = await request(app).get('/contacts/1');
+
+    assert.equal(firstResponse.status, 200);
+    assert.equal(secondResponse.status, 200);
+    assert.equal(detailResponse.status, 200);
+    assert.match(firstResponse.text, /class="avatar avatar-small"/);
+    assert.match(firstResponse.text, /<span class="avatar-initials">AL<\/span>/);
+    assert.match(detailResponse.text, /class="avatar avatar-large"/);
+    assert.match(detailResponse.text, /<span class="avatar-initials">AL<\/span>/);
+
+    const colorMatch = firstResponse.text.match(/style="background-color: (#[0-9a-f]{6});" aria-hidden="true">\s*<span class="avatar-initials">AL<\/span>/i);
+    assert.ok(colorMatch);
+    assert.match(secondResponse.text, new RegExp(`background-color: ${colorMatch[1]};`));
+  } finally {
+    close();
+  }
+});
+
+test('POST /contacts stores an uploaded avatar as a square WebP', async () => {
+  const { app, uploadsDir, close } = createTestApp();
+
+  try {
+    const createResponse = await postMultipartContact(app, '/contacts', persona())
+      .attach('avatar', await pngBytes(), {
+        filename: 'ada.png',
+        contentType: 'image/png',
+      });
+
+    assert.equal(createResponse.status, 302);
+
+    const row = app.locals.db
+      .prepare('SELECT avatar_filename FROM contacts WHERE id = ?')
+      .get(1);
+
+    assert.match(row.avatar_filename, /^[0-9a-f-]+\.webp$/);
+
+    const avatarPath = path.join(uploadsDir, row.avatar_filename);
+    assert.equal(fs.existsSync(avatarPath), true);
+
+    const metadata = await sharp(fs.readFileSync(avatarPath)).metadata();
+    assert.equal(metadata.width, AVATAR_SIZE);
+    assert.equal(metadata.height, AVATAR_SIZE);
+    assert.equal(metadata.format, 'webp');
+
+    const detailResponse = await request(app).get('/contacts/1');
+    assert.equal(detailResponse.status, 200);
+    assert.match(detailResponse.text, new RegExp(`/uploads/avatars/${row.avatar_filename}`));
+  } finally {
+    close();
+  }
+});
+
+test('POST /contacts rejects non-image avatars', async () => {
+  const { app, close } = createTestApp();
+
+  try {
+    const response = await postMultipartContact(app, '/contacts', persona())
+      .attach('avatar', Buffer.from('not an image'), {
+        filename: 'avatar.txt',
+        contentType: 'text/plain',
+      });
+
+    assert.equal(response.status, 422);
+    assert.match(response.text, /La foto debe ser JPG, PNG o WebP/);
+
+    const count = app.locals.db.prepare('SELECT COUNT(*) AS total FROM contacts').get();
+    assert.equal(count.total, 0);
+  } finally {
+    close();
+  }
+});
+
+test('POST /contacts rejects avatars over 2 MB', async () => {
+  const { app, close } = createTestApp();
+
+  try {
+    const response = await postMultipartContact(app, '/contacts', persona())
+      .attach('avatar', Buffer.concat([
+        await pngBytes(),
+        Buffer.alloc(MAX_AVATAR_SIZE),
+      ]), {
+        filename: 'large.png',
+        contentType: 'image/png',
+      });
+
+    assert.equal(response.status, 422);
+    assert.match(response.text, /La foto no debe superar 2 MB/);
+
+    const count = app.locals.db.prepare('SELECT COUNT(*) AS total FROM contacts').get();
+    assert.equal(count.total, 0);
   } finally {
     close();
   }

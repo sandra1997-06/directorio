@@ -1,4 +1,4 @@
-<form class="contact-form" method="POST" action="{{action}}" novalidate>
+<form class="contact-form" method="POST" action="{{action}}" enctype="multipart/form-data" novalidate>
   <label>
     Tipo
     <select name="tipo" data-contact-type required>
@@ -55,6 +55,22 @@
     Email
     <input name="email" type="email" value="{{contact.email}}" autocomplete="email">
     {{#if errors.email}}<p class="field-error">{{errors.email}}</p>{{/if}}
+  </label>
+
+  {{#if contact.avatar_filename}}
+    <div class="avatar-upload-preview">
+      <span class="avatar avatar-medium" style="background-color: {{avatarColor contact}};" aria-hidden="true">
+        <span class="avatar-initials">{{avatarInitials contact}}</span>
+        <img src="{{avatarUrl contact}}" alt="" onerror="this.hidden=true">
+      </span>
+      <span>Foto actual</span>
+    </div>
+  {{/if}}
+
+  <label>
+    Foto
+    <input name="avatar" type="file" accept="image/jpeg,image/png,image/webp">
+    {{#if errors.avatar}}<p class="field-error">{{errors.avatar}}</p>{{/if}}
   </label>
 
   <p><button type="submit">Guardar</button></p>

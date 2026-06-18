@@ -1,4 +1,13 @@
-<p>Tipo: <span class="contact-type {{contactTypeClass contact.tipo}}">{{contactTypeLabel contact.tipo}}</span></p>
+<div class="contact-detail-header">
+  <span class="avatar avatar-large" style="background-color: {{avatarColor contact}};" aria-hidden="true">
+    <span class="avatar-initials">{{avatarInitials contact}}</span>
+    {{#if contact.avatar_filename}}
+      <img src="{{avatarUrl contact}}" alt="" onerror="this.hidden=true">
+    {{/if}}
+  </span>
+  <p>Tipo: <span class="contact-type {{contactTypeClass contact.tipo}}">{{contactTypeLabel contact.tipo}}</span></p>
+</div>
+
 <p>Identificacion: {{pendingValue contact.identificacion}}</p>
 
 {{#if (eq contact.tipo "persona")}}

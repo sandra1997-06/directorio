@@ -2,6 +2,8 @@ const path = require('path');
 const express = require('express');
 const { engine } = require('express-handlebars');
 
+const { avatarColor, avatarInitials, avatarUrl } = require('./avatar');
+const { createAvatarUploadMiddleware } = require('./avatarUpload');
 const { createConnection } = require('./db/connection');
 const { migrate } = require('./db/migrate');
 const createContactsRepository = require('./repositories/contactsRepository');
@@ -10,15 +12,21 @@ const createContactsRoutes = require('./routes/contactsRoutes');
 
 function createApp(options = {}) {
   const db = options.db || createConnection(options.dbPath);
+  // Las fotos se guardan en disco y SQLite conserva solo el nombre para mantener la base liviana.
+  const uploadsDir = options.uploadsDir || path.join(__dirname, 'uploads', 'avatars');
   migrate(db);
 
   const app = express();
   const contactsRepository = createContactsRepository(db);
-  const contactsController = createContactsController({ contactsRepository });
+  const contactsController = createContactsController({ contactsRepository, uploadsDir });
+  const uploadAvatar = createAvatarUploadMiddleware({ uploadsDir });
 
   app.engine('handlebars', engine({
     defaultLayout: 'main',
     helpers: {
+      avatarColor,
+      avatarInitials,
+      avatarUrl,
       defaultValue(value) {
         return value || '-';
       },
@@ -53,7 +61,8 @@ function createApp(options = {}) {
   app.set('views', path.join(__dirname, 'views'));
 
   app.use(express.urlencoded({ extended: false }));
-  app.use('/', createContactsRoutes(contactsController));
+  app.use('/uploads/avatars', express.static(uploadsDir));
+  app.use('/', createContactsRoutes(contactsController, uploadAvatar));
 
   app.use((req, res) => {
     res.status(404).render('error', {
