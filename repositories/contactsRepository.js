@@ -5,6 +5,40 @@ function normalize(s) {
   return s.normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase();
 }
 
+function clean(value) {
+  if (value === undefined || value === null) return null;
+  const trimmed = String(value).trim();
+  return trimmed || null;
+}
+
+function buildDisplayName(contact) {
+  if (contact.tipo === 'persona') {
+    return [contact.nombres, contact.apellidos].filter(Boolean).join(' ').trim();
+  }
+
+  if (contact.tipo === 'empresa') {
+    return contact.razon_social || '';
+  }
+
+  return contact.name || '';
+}
+
+function normalizeContact(contact) {
+  const normalized = {
+    tipo: clean(contact.tipo),
+    identificacion: clean(contact.identificacion),
+    nombres: clean(contact.nombres),
+    apellidos: clean(contact.apellidos),
+    razon_social: clean(contact.razon_social),
+    phone: clean(contact.phone),
+    email: clean(contact.email),
+    name: clean(contact.name),
+  };
+
+  normalized.name = buildDisplayName(normalized) || normalized.name;
+  return normalized;
+}
+
 function createContactsRepository(db) {
   let fuseIndex = null;
 
@@ -13,6 +47,11 @@ function createContactsRepository(db) {
     fuseIndex = new Fuse(contacts, {
       keys: [
         { name: 'name',  getFn: c => normalize(c.name) },
+        { name: 'tipo', getFn: c => normalize(c.tipo) },
+        { name: 'identificacion', getFn: c => normalize(c.identificacion) },
+        { name: 'nombres', getFn: c => normalize(c.nombres) },
+        { name: 'apellidos', getFn: c => normalize(c.apellidos) },
+        { name: 'razon_social', getFn: c => normalize(c.razon_social) },
         { name: 'phone', getFn: c => normalize(c.phone) },
         { name: 'email', getFn: c => normalize(c.email) },
       ],
@@ -30,11 +69,43 @@ function createContactsRepository(db) {
       return db.prepare('SELECT * FROM contacts WHERE id = ?').get(id);
     },
 
-    createContact({ name, phone, email }) {
+    findContactByIdentification(identificacion, excludedId = null) {
+      if (!identificacion) return null;
+
+      if (excludedId) {
+        return db.prepare(`
+          SELECT * FROM contacts
+          WHERE identificacion = ? AND id <> ?
+        `).get(identificacion, excludedId);
+      }
+
+      return db.prepare('SELECT * FROM contacts WHERE identificacion = ?').get(identificacion);
+    },
+
+    createContact(contact) {
+      const normalized = normalizeContact(contact);
       const result = db.prepare(`
-        INSERT INTO contacts (name, phone, email)
-        VALUES (?, ?, ?)
-      `).run(name, phone || null, email || null);
+        INSERT INTO contacts (
+          tipo,
+          identificacion,
+          nombres,
+          apellidos,
+          razon_social,
+          name,
+          phone,
+          email
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        normalized.tipo,
+        normalized.identificacion,
+        normalized.nombres,
+        normalized.apellidos,
+        normalized.razon_social,
+        normalized.name,
+        normalized.phone,
+        normalized.email
+      );
 
       fuseIndex = null;
       return result.lastInsertRowid;
@@ -48,12 +119,31 @@ function createContactsRepository(db) {
       return fuse.search(normalizedQ).map(r => r.item);
     },
 
-    updateContact(id, { name, phone, email }) {
+    updateContact(id, contact) {
+      const normalized = normalizeContact(contact);
       const result = db.prepare(`
         UPDATE contacts
-        SET name = ?, phone = ?, email = ?
+        SET
+          tipo = ?,
+          identificacion = ?,
+          nombres = ?,
+          apellidos = ?,
+          razon_social = ?,
+          name = ?,
+          phone = ?,
+          email = ?
         WHERE id = ?
-      `).run(name, phone || null, email || null, id);
+      `).run(
+        normalized.tipo,
+        normalized.identificacion,
+        normalized.nombres,
+        normalized.apellidos,
+        normalized.razon_social,
+        normalized.name,
+        normalized.phone,
+        normalized.email,
+        id
+      );
 
       fuseIndex = null;
       return result;

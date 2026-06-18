@@ -1,0 +1,94 @@
+<form class="contact-form" method="POST" action="{{action}}" novalidate>
+  <label>
+    Tipo
+    <select name="tipo" data-contact-type required>
+      <option value="" {{selected contact.tipo ""}}>Seleccione...</option>
+      <option value="persona" {{selected contact.tipo "persona"}}>Persona</option>
+      <option value="empresa" {{selected contact.tipo "empresa"}}>Empresa</option>
+    </select>
+    {{#if errors.tipo}}<p class="field-error">{{errors.tipo}}</p>{{/if}}
+  </label>
+
+  <label>
+    Identificacion
+    <input
+      name="identificacion"
+      value="{{contact.identificacion}}"
+      inputmode="numeric"
+      pattern="[0-9]*"
+      autocomplete="off"
+      data-identificacion
+      required
+    >
+    {{#if errors.identificacion}}<p class="field-error">{{errors.identificacion}}</p>{{/if}}
+  </label>
+
+  <div data-persona-fields>
+    <label>
+      Nombres
+      <input name="nombres" value="{{contact.nombres}}" data-required="true">
+      {{#if errors.nombres}}<p class="field-error">{{errors.nombres}}</p>{{/if}}
+    </label>
+
+    <label>
+      Apellidos
+      <input name="apellidos" value="{{contact.apellidos}}" data-required="true">
+      {{#if errors.apellidos}}<p class="field-error">{{errors.apellidos}}</p>{{/if}}
+    </label>
+  </div>
+
+  <div data-empresa-fields>
+    <label>
+      Razon social
+      <input name="razon_social" value="{{contact.razon_social}}" data-required="true">
+      {{#if errors.razon_social}}<p class="field-error">{{errors.razon_social}}</p>{{/if}}
+    </label>
+  </div>
+
+  <label>
+    Telefono
+    <input name="phone" value="{{contact.phone}}" autocomplete="tel">
+    {{#if errors.phone}}<p class="field-error">{{errors.phone}}</p>{{/if}}
+  </label>
+
+  <label>
+    Email
+    <input name="email" type="email" value="{{contact.email}}" autocomplete="email">
+    {{#if errors.email}}<p class="field-error">{{errors.email}}</p>{{/if}}
+  </label>
+
+  <p><button type="submit">Guardar</button></p>
+</form>
+
+<a href="{{backHref}}">{{backText}}</a>
+
+<script>
+  (() => {
+    const tipo = document.querySelector('[data-contact-type]');
+    const identificacion = document.querySelector('[data-identificacion]');
+    const personaFields = document.querySelector('[data-persona-fields]');
+    const empresaFields = document.querySelector('[data-empresa-fields]');
+
+    function setVisible(group, visible) {
+      group.hidden = !visible;
+      for (const input of group.querySelectorAll('input')) {
+        input.disabled = !visible;
+        input.required = visible && input.dataset.required === 'true';
+      }
+    }
+
+    function updateFields() {
+      const isPersona = tipo.value === 'persona';
+      const isEmpresa = tipo.value === 'empresa';
+
+      setVisible(personaFields, isPersona);
+      setVisible(empresaFields, isEmpresa);
+
+      identificacion.maxLength = isPersona ? 10 : 13;
+      identificacion.placeholder = isPersona ? 'Cedula' : 'RUC';
+    }
+
+    tipo.addEventListener('change', updateFields);
+    updateFields();
+  })();
+</script>

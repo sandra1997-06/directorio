@@ -1,8 +1,1 @@
-<form method="POST" action="/contacts/{{contact.id}}/edit">
-  <p><label>Nombre: <input name="name" value="{{contact.name}}" required></label></p>
-  <p><label>Teléfono: <input name="phone" value="{{contact.phone}}"></label></p>
-  <p><label>Email: <input name="email" type="email" value="{{contact.email}}"></label></p>
-  <p><button type="submit">Guardar</button></p>
-</form>
-
-<a href="/contacts/{{contact.id}}">← Cancelar</a>
+{{> contact-form action=(concat "/contacts/" contact.id "/edit") backHref=(concat "/contacts/" contact.id) backText="Cancelar"}}

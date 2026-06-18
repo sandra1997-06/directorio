@@ -1,4 +1,5 @@
 node_modules/
+.npm-cache/
 contacts.db
 *.db
 *.db-shm

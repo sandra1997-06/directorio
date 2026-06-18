@@ -20,10 +20,32 @@ function createApp(options = {}) {
     defaultLayout: 'main',
     helpers: {
       defaultValue(value) {
-        return value || '—';
+        return value || '-';
+      },
+      pendingValue(value) {
+        return value || 'Pendiente';
+      },
+      contactTypeLabel(tipo) {
+        if (tipo === 'persona') return 'Persona';
+        if (tipo === 'empresa') return 'Empresa';
+        return 'Pendiente';
+      },
+      contactTypeClass(tipo) {
+        if (tipo === 'persona') return 'persona';
+        if (tipo === 'empresa') return 'empresa';
+        return 'pendiente';
       },
       formatDate(value) {
-        return value ? String(value).slice(0, 10) : '—';
+        return value ? String(value).slice(0, 10) : '-';
+      },
+      selected(value, expected) {
+        return (value || '') === expected ? 'selected' : '';
+      },
+      eq(a, b) {
+        return a === b;
+      },
+      concat(...parts) {
+        return parts.slice(0, -1).join('');
       },
     },
   }));
@@ -35,8 +57,8 @@ function createApp(options = {}) {
 
   app.use((req, res) => {
     res.status(404).render('error', {
-      title: 'Página no encontrada',
-      message: 'La página solicitada no existe.',
+      title: 'Pagina no encontrada',
+      message: 'La pagina solicitada no existe.',
     });
   });
 

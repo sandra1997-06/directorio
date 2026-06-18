@@ -1,5 +1,21 @@
-<p>Teléfono: {{defaultValue contact.phone}}</p>
+<p>Tipo: <span class="contact-type {{contactTypeClass contact.tipo}}">{{contactTypeLabel contact.tipo}}</span></p>
+<p>Identificacion: {{pendingValue contact.identificacion}}</p>
+
+{{#if (eq contact.tipo "persona")}}
+  <p>Nombres: {{defaultValue contact.nombres}}</p>
+  <p>Apellidos: {{defaultValue contact.apellidos}}</p>
+{{/if}}
+
+{{#if (eq contact.tipo "empresa")}}
+  <p>Razon social: {{defaultValue contact.razon_social}}</p>
+{{/if}}
+
+{{#unless contact.tipo}}
+  <p>Datos especificos: Pendiente</p>
+{{/unless}}
+
+<p>Telefono: {{defaultValue contact.phone}}</p>
 <p>Email: {{defaultValue contact.email}}</p>
 
 <a href="/contacts/{{contact.id}}/edit">Editar</a> |
-<a href="/">← Volver</a>
+<a href="/">Volver</a>

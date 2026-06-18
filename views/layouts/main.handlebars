@@ -4,6 +4,56 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/water.css@2/out/water.css">
+  <style>
+    .contact-type {
+      display: inline-block;
+      min-width: 5.8rem;
+      padding: 0.16rem 0.45rem;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .contact-type.persona {
+      background: #e7f2ff;
+      border-color: #a8cbed;
+      color: #174a7c;
+    }
+
+    .contact-type.empresa {
+      background: #fff2cc;
+      border-color: #e3bd65;
+      color: #624600;
+    }
+
+    .contact-type.pendiente {
+      background: #ededed;
+      border-color: #c7c7c7;
+      color: #555;
+    }
+
+    .field-error {
+      margin: 0.25rem 0 0;
+      color: #a32626;
+      font-weight: 700;
+    }
+
+    .contact-form label {
+      display: block;
+      margin-bottom: 0.85rem;
+    }
+
+    .contact-form input,
+    .contact-form select {
+      width: min(100%, 32rem);
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+  </style>
   <title>{{title}}</title>
 </head>
 <body>
