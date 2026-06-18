@@ -1,0 +1,68 @@
+<form method="POST" action="/contacts/import" enctype="multipart/form-data">
+  <label>
+    Archivo CSV
+    <input name="contactsFile" type="file" accept=".csv,text/csv" required>
+  </label>
+
+  <p>Se aceptan archivos CSV de hasta {{maxFileSizeMb}} MB exportados del sistema anterior o de Google Contacts.</p>
+
+  <p><button type="submit">Importar</button></p>
+</form>
+
+{{#if error}}
+  <p class="field-error">{{error}}</p>
+{{/if}}
+
+{{#if result}}
+  <h2>Resultado</h2>
+  <ul>
+    <li>Total procesado: {{result.total}}</li>
+    <li>Contactos creados: {{result.created}}</li>
+    <li>Duplicados omitidos: {{result.skipped.length}}</li>
+    <li>Filas con error: {{result.errors.length}}</li>
+  </ul>
+
+  {{#if result.skipped.length}}
+    <h3>Duplicados omitidos</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Fila</th>
+          <th>Contacto</th>
+          <th>Motivo</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each result.skipped}}
+          <tr>
+            <td>{{rowNumber}}</td>
+            <td>{{name}}</td>
+            <td>{{reason}}</td>
+          </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  {{/if}}
+
+  {{#if result.errors.length}}
+    <h3>Filas con error</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Fila</th>
+          <th>Error</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each result.errors}}
+          <tr>
+            <td>{{rowNumber}}</td>
+            <td>{{message}}</td>
+          </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  {{/if}}
+{{/if}}
+
+<a href="/">Volver</a>

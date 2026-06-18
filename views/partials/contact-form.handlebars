@@ -57,6 +57,11 @@
     {{#if errors.email}}<p class="field-error">{{errors.email}}</p>{{/if}}
   </label>
 
+  <label>
+    Direccion
+    <input name="direccion" value="{{contact.direccion}}" autocomplete="street-address">
+  </label>
+
   <p><button type="submit">Guardar</button></p>
 </form>
 

@@ -32,6 +32,7 @@ function normalizeContact(contact) {
     razon_social: clean(contact.razon_social),
     phone: clean(contact.phone),
     email: clean(contact.email),
+    direccion: clean(contact.direccion),
     name: clean(contact.name),
   };
 
@@ -54,6 +55,7 @@ function createContactsRepository(db) {
         { name: 'razon_social', getFn: c => normalize(c.razon_social) },
         { name: 'phone', getFn: c => normalize(c.phone) },
         { name: 'email', getFn: c => normalize(c.email) },
+        { name: 'direccion', getFn: c => normalize(c.direccion) },
       ],
       threshold: 0.4,
     });
@@ -93,9 +95,10 @@ function createContactsRepository(db) {
           razon_social,
           name,
           phone,
-          email
+          email,
+          direccion
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         normalized.tipo,
         normalized.identificacion,
@@ -104,7 +107,8 @@ function createContactsRepository(db) {
         normalized.razon_social,
         normalized.name,
         normalized.phone,
-        normalized.email
+        normalized.email,
+        normalized.direccion
       );
 
       fuseIndex = null;
@@ -131,7 +135,8 @@ function createContactsRepository(db) {
           razon_social = ?,
           name = ?,
           phone = ?,
-          email = ?
+          email = ?,
+          direccion = ?
         WHERE id = ?
       `).run(
         normalized.tipo,
@@ -142,6 +147,7 @@ function createContactsRepository(db) {
         normalized.name,
         normalized.phone,
         normalized.email,
+        normalized.direccion,
         id
       );
 

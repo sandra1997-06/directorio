@@ -1,4 +1,8 @@
 const { validarCedula, validarRuc } = require('../validacion');
+const {
+  MAX_IMPORT_FILE_SIZE_BYTES,
+  importContactsFromCsv,
+} = require('../services/contactImportService');
 
 const TIPOS_CONTACTO = new Set(['persona', 'empresa']);
 
@@ -20,6 +24,7 @@ function contactFromBody(body) {
     razon_social: clean(body.razon_social),
     phone: clean(body.phone),
     email: clean(body.email),
+    direccion: clean(body.direccion),
   };
 }
 
@@ -92,6 +97,15 @@ function renderNotFound(res) {
   });
 }
 
+function renderImportForm(res, options = {}) {
+  return res.status(options.status || 200).render('contacts/import', {
+    title: 'Importar contactos',
+    error: options.error,
+    result: options.result,
+    maxFileSizeMb: MAX_IMPORT_FILE_SIZE_BYTES / 1024 / 1024,
+  });
+}
+
 function createContactsController({ contactsRepository }) {
   return {
     index(req, res) {
@@ -113,6 +127,37 @@ function createContactsController({ contactsRepository }) {
         contact: { tipo: 'persona' },
         errors: {},
       });
+    },
+
+    importNew(req, res) {
+      return renderImportForm(res);
+    },
+
+    importCreate(req, res) {
+      if (req.uploadError) {
+        return renderImportForm(res, {
+          status: 422,
+          error: req.uploadError,
+        });
+      }
+
+      if (!req.file) {
+        return renderImportForm(res, {
+          status: 422,
+          error: 'Seleccione un archivo CSV para importar.',
+        });
+      }
+
+      try {
+        const csvContent = req.file.buffer.toString('utf8');
+        const result = importContactsFromCsv(csvContent, contactsRepository);
+        return renderImportForm(res, { result });
+      } catch (error) {
+        return renderImportForm(res, {
+          status: 422,
+          error: `No se pudo leer el CSV: ${error.message}`,
+        });
+      }
     },
 
     create(req, res) {
